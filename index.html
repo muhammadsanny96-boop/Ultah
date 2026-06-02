@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Special Archive for You 🤍</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body { font-family: 'Fredoka', sans-serif; background-color: #0b0d19; user-select: none; color: white; }
+        .bubble { position: absolute; background: radial-gradient(circle, rgba(244,114,182,0.1) 0%, rgba(0,0,0,0) 70%); border-radius: 50%; pointer-events: none; }
+        .btn-bounce { animation: pulseGlow 2s infinite alternate; }
+        @keyframes pulseGlow { 0% { transform: scale(1); box-shadow: 0 0 20px rgba(244,114,182,0.3); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(99,102,241,0.5); } }
+        .moving-avatar { animation: floatX 3s infinite ease-in-out alternate; }
+        .floating-char { animation: floatY 4s infinite ease-in-out alternate; }
+        @keyframes floatX { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-15px) rotate(5deg); } }
+        @keyframes floatY { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-20px) scale(1.05); } }
+        .flame-anim { box-shadow: 0 0 25px 5px #f97316; animation: flicker 0.15s infinite alternate; }
+        @keyframes flicker { 0% { transform: scale(1) rotate(-1deg); } 100% { transform: scale(1.1) rotate(2deg); } }
+        .speech-bubble { position: absolute; background: white; color: #121424; padding: 6px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 15px rgba(0,0,0,0.3); display: none; z-index: 20; }
+        .heart-particle { position: absolute; pointer-events: none; animation: fall linear forwards; z-index: 40; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        
+        /* Ambient floating hearts di akhir */
+        .ambient-heart { position: absolute; bottom: -20px; pointer-events: none; color: rgba(244, 114, 182, 0.4); animation: floatUp linear forwards; z-index: 5; }
+        @keyframes floatUp { to { transform: translateY(-110vh) translateX(50px) rotate(360deg); opacity: 0; } }
+
+        /* Pop-up efek lucu melayang saat ketuk kue */
+        .pop-emoji { position: absolute; pointer-events: none; font-size: 24px; animation: popFloat 0.8s ease-out forwards; z-index: 30; }
+        @keyframes popFloat { 0% { transform: scale(0.5) translateY(0); opacity: 1; } 100% { transform: scale(1.2) translateY(-60px); opacity: 0; } }
+
+        /* Ring foto menyala reaktif */
+        .reactive-ring { animation: ringGlow 3s infinite alternate ease-in-out; }
+        @keyframes ringGlow { 0% { box-shadow: 0 0 20px rgba(244,114,182,0.4), inset 0 0 10px rgba(244,114,182,0.2); } 100% { box-shadow: 0 0 45px rgba(139,92,246,0.7), inset 0 0 20px rgba(139,92,246,0.4); } }
+
+        /* Animasi kursor mesin ketik */
+        .typing-cursor::after { content: '|'; animation: blink 0.8s infinite; color: #f472b6; font-weight: bold; margin-left: 2px; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Riak ketukan layar click burst */
+        .click-burst { position: absolute; border: 2px solid rgba(244, 114, 182, 0.6); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); animation: burstOut 0.5s ease-out forwards; z-index: 99; }
+        @keyframes burstOut { 0% { width: 0; height: 0; opacity: 1; } 100% { width: 50px; height: 50px; opacity: 0; } }
+    </style>
+</head>
+<body class="min-h-screen overflow-hidden relative" onmousedown="createClickBurst(event)" onmousemove="createHeart(event)" ontouchstart="createClickBurstTouch(event)" ontouchmove="createHeartTouch(event)">
+
+    <div class="absolute inset-0 pointer-events-none overflow-hidden z-0" id="bg-bubbles"></div>
+    <audio id="custom-music" src="musik-kamu.mp3" loop></audio>
+
+    <!-- LAYAR 1 -->
+    <section id="screen-1" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10">
+        <div id="intro-center" class="text-center">
+            <div class="moving-avatar text-8xl mb-6">🗂️</div>
+            <h1 class="text-2xl font-bold tracking-wide mb-3 text-pink-300">Sebuah Dokumen Rahasia</h1>
+            <p class="text-xs text-slate-400 mb-8 max-w-xs mx-auto font-['Space_Grotesk']">Seseorang telah menyiapkan halaman ini khusus untuk menyambut hari spesialmu.</p>
+            <button onclick="pindahKeStory()" class="btn-bounce bg-gradient-to-r from-pink-400 to-indigo-500 text-white font-bold px-12 py-5 text-xl rounded-full transition active:scale-95">
+                Buka Dokumen 🔓
+            </button>
+        </div>
+    </section>
+
+    <!-- LAYAR 2: STORY (ADDED: .typing-cursor class placeholder) -->
+    <section id="screen-story" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
+        <div class="text-center max-w-md w-full px-4 flex flex-col items-center justify-center">
+            <div class="h-32 flex items-center justify-center w-full">
+                <p id="story-text" class="text-lg md:text-xl font-medium leading-relaxed text-slate-200 text-center"></p>
+            </div>
+            <button id="btn-next-story" onclick="nextStorySlide()" class="mt-12 text-xs tracking-widest text-pink-300 uppercase font-semibold border-b border-pink-300/30 pb-1 hover:text-pink-400 opacity-0 pointer-events-none transition-all duration-300">
+                Lanjut ✨
+            </button>
+        </div>
+    </section>
+
+    <!-- LAYAR 3: COUNTDOWN -->
+    <section id="screen-countdown" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
+        <div class="text-center">
+            <p class="text-xs tracking-widest text-slate-400 uppercase mb-4 font-['Space_Grotesk']">Mempersiapkan Kejutan Utama</p>
+            <h2 id="countdown-number" class="text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-br from-pink-400 to-indigo-400 scale-50 opacity-0">3</h2>
+        </div>
+    </section>
+
+    <!-- LAYAR 4: TIUP LILIN -->
+    <section id="screen-2" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
+        <div class="text-center relative w-full max-w-md">
+            <h2 class="text-3xl font-bold mb-2 text-indigo-300">Make a Wish! 🎂</h2>
+            <p class="text-sm text-slate-400 mb-12">Ketuk kuenya berkali-kali buat tiup lilinnya!</p>
+            
+            <div id="cake-wrapper" class="relative inline-block select-none z-10">
+                <div onclick="ketukKue(event)" id="cake-interactive" class="relative cursor-pointer py-4 inline-block">
+                    <div id="flame" class="flame-anim mx-auto w-6 h-9 bg-gradient-to-t from-orange-500 to-yellow-300 rounded-full blur-[0.5px]"></div>
+                    <div class="w-2 h-10 bg-pink-300 mx-auto rounded-t-sm shadow-md"></div>
+                    <div class="w-44 h-24 bg-gradient-to-b from-purple-400 to-purple-600 rounded-3xl mx-auto shadow-2xl flex items-center justify-center relative border-2 border-purple-300">
+                        <span class="text-5xl">🍓</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-64 bg-slate-800 h-3 rounded-full mt-8 mx-auto overflow-hidden border border-slate-700">
+                <div id="blow-progress" class="bg-gradient-to-r from-pink-400 to-purple-400 h-full w-0 rounded-full transition-all"></div>
+            </div>
+            <p id="progress-text" class="text-xs text-pink-300/80 mt-3">Daya Tiup: 0%</p>
+            <div id="bunny-char" class="absolute left-4 bottom-20 text-5xl floating-char cursor-pointer select-none" onclick="klikKarakter('bunny', 'Kamu kok makin cantik sih? 😳')">🐰<div id="talk-bunny" class="speech-bubble -top-10 left-0">Klik aku! ✨</div></div>
+            <div id="cat-char" class="absolute right-4 top-24 text-5xl floating-char cursor-pointer select-none" onclick="klikKarakter('cat', 'Ada yang lagi salting nih! 🐱')">🐱<div id="talk-cat" class="speech-bubble -top-10 right-0">Hehe hello~</div></div>
+        </div>
+    </section>
+
+    <!-- LAYAR 5: KUIS -->
+    <section id="screen-quiz" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
+        <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl">
+            <span class="text-3xl mb-4 block animate-bounce">🧠✨</span>
+            <h2 class="text-xl font-bold mb-2 text-pink-300">Pertanyaan Sains!</h2>
+            <p class="text-base font-semibold mb-6">"Menurut ilmu sains, kenapa sih kalau aku di dekat kamu rasanya jadi sering lupa ingatan?"</p>
+            <div class="flex flex-col gap-3">
+                <!-- Semua tombol punya class warna yang SAMA: bg-slate-800 hover:bg-slate-700 -->
+                <button onclick="pilihJawaban(1)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena terlalu banyak gangguan elektromagnetik</button>
+                <button onclick="pilihJawaban(2)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena mungkin aku kebanyakan makan micin</button>
+                <button onclick="pilihJawaban(3)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena otakku otomatis berhenti kerja saat sibuk ngagumin kamu 🥰</button>
+            </div>
+            <p id="quiz-error" class="text-xs text-pink-300 mt-4 hidden font-medium"></p>
+        </div>
+    </section>
+
+    <!-- LAYAR 5.5: PERTANYAAN ISENG -->
+    <section id="screen-iseng" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
+        <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl relative">
+            <span class="text-4xl mb-4 block animate-bounce">🤭</span>
+            <h2 class="text-xl font-bold mb-2 text-pink-300">Satu Pertanyaan Lagi...</h2>
+            <p class="text-sm text-slate-200 mb-8 mt-4 font-medium">"Habis ini kamu luangin waktu ya, kita pergi makan bareng mau gak? 😉"</p>
+            <div class="flex gap-4 justify-center relative min-h-[50px] w-full">
+                <button onclick="pindahKeRrevealUtama()" class="bg-gradient-to-r from-pink-500 to-indigo-500 px-6 py-3 rounded-xl text-sm font-bold transform active:scale-95 z-20">Mau Banget! ❤️</button>
+                <button id="btn-no" onmouseover="kaburTombol()" onclick="kaburTombol()" class="bg-slate-800 px-6 py-3 rounded-xl text-sm absolute right-6 transition-all duration-150 z-20">Gak Mau 😜</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- LAYAR 6: REVEAL SURAT UTAMA -->
+    <section id="screen-3" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0 overflow-y-auto">
+        <div class="w-full max-w-lg text-center flex flex-col items-center py-12 relative">
+            <div id="photo-frame" class="reactive-ring w-48 h-48 rounded-full border-4 border-pink-400 p-1 bg-white shadow-2xl overflow-hidden mb-8 opacity-0 scale-50">
+                <!-- GANTI FOTO KAMU DI SINI -->
+                <img src="sanny.jpeg" class="w-full h-full object-cover rounded-full" alt="Her">
+            </div>
+            <div id="text-box" class="mb-6 min-h-[160px] flex flex-col items-center justify-center w-full px-2">
+                <h3 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 mb-6">Happy Birthday! 🎉</h3>
+                <!-- OPTIMIZED: Ditambahkan class text leading-loose agar jarak baris paragraf panjang sangat nyaman dibaca -->
+                <p id="letter-lines" class="text-sm md:text-base text-slate-200 leading-loose max-w-md mx-auto px-4 font-light text-center flex items-center justify-center"></p>
+            </div>
+            <button id="btn-next-letter" onclick="nextLetterLine()" class="mb-10 bg-white/10 border border-white/20 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider text-pink-300 opacity-0 pointer-events-none transition-all"></button>
+            <div id="music-widget" class="flex items-center gap-4 bg-white/5 border border-white/10 px-6 py-3 rounded-full backdrop-blur-md mb-4 opacity-0">
+                <span class="text-xs tracking-wider text-pink-300 animate-pulse">Playing Playlist... 🎧</span>
+                <button onclick="kontrolMusik()" id="btn-music" class="bg-pink-500 px-4 py-1.5 rounded-full text-xs font-bold active:scale-95">Pause</button>
+            </div>
+            <p id="footer-tag" class="text-[10px] text-slate-500 italic font-['Space_Grotesk'] opacity-0">Dibuat dengan segenap rasa sayang ✨</p>
+        </div>
+    </section>
+
+    <script>
+        const audio = document.getElementById('custom-music');
+        const btnMusic = document.getElementById('btn-music');
+        
+        const storySlides = [
+            "Hai kamu... iya kamu, yang hari ini lagi ulang tahun. 🤍",
+            "Gua mau ngajak kamu liat ke belakang sebentar......",
+            "Makasih ya, udah bertahan melewati banyak hari melelahkan di dunia perkuliahan belakangan ini.",
+            "Makasih udah selalu jadi tempat cerita paling seru dan manusia paling lucu yang gua kenal.",
+            "Gua bersyukur banget bisa kenal dan ada di dekat kamu sampai detik ini, apalagi di hari spesialmu. 🧸🌸",
+            "Dan hari ini, di tanggal spesial ini... ada ritual kecil yang wajib kita lakuin bersama... "
+        ];
+
+        const letterLinesArray = [
+            "Selamat bertambah usia ya, sayangku! 🧸🌸 Gua bersyukur banget semesta udah menghadirkan manusia se-lucu kamu di hidup gua. Semoga di umur baru ini, semua urusan kuliah kamu dilancarkan, tugas-tugas dapet nilai A, dan gak pusing revisi lagi. Gua doain kamu selalu sehat, dijaga senyumnya, dan tetep jadi alasan gua buat semangat setiap hari. Karena bagi gua, indah hanyalah kata, kamu wujudnya. Sekali lagi, Happy Birthday! I love you more than you know. 🤍✨"
+        ];
+
+        let currentSlide = 0;
+        let currentLetterIdx = 0;
+        let allowHearts = false;
+        let isTyping = false;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const bg = document.getElementById('bg-bubbles');
+            for (let i = 0; i < 15; i++) {
+                let b = document.createElement('div'); b.classList.add('bubble');
+                let s = Math.random() * 140 + 60; b.style.width = b.style.height = `${s}px`;
+                b.style.left = `${Math.random() * 100}%`; b.style.top = `${Math.random() * 100}%`;
+                bg.appendChild(b);
+                gsap.to(b, { x: "random(-40, 40)", y: "random(-80, 80)", duration: "random(4, 7)", repeat: -1, yoyo: true, ease: "sine.inOut" });
+            }
+        });
+
+        // ADDED: Integrasi .typing-cursor class agar ada indikator kursor mengetik berkedip di akhir kalimat
+        function typeWriter(elementId, text, callback) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = "";
+            el.classList.add('typing-cursor'); // Nyalain kursor berkedip
+            let charArray = Array.from(text);
+            let i = 0;
+            isTyping = true;
+
+            function ngetik() {
+                if (i < charArray.length) {
+                    el.innerHTML += charArray[i];
+                    i++;
+                    setTimeout(ngetik, 35);
+                } else {
+                    isTyping = false;
+                    el.classList.remove('typing-cursor'); // Matikan kursor pas beres ngetik
+                    if (callback) callback();
+                }
+            }
+            ngetik();
+        }
+
+        // ADDED: Fungsi Click Burst effect lingkaran riak gelombang berkilau pas layar diklik
+        function createClickBurst(e) {
+            const burst = document.createElement('div');
+            burst.className = 'click-burst';
+            burst.style.left = e.clientX + 'px';
+            burst.style.top = e.clientY + 'px';
+            document.body.appendChild(burst);
+            setTimeout(() => burst.remove(), 500);
+        }
+        function createClickBurstTouch(e) {
+            const burst = document.createElement('div');
+            burst.className = 'click-burst';
+            burst.style.left = e.touches[0].clientX + 'px';
+            burst.style.top = e.touches[0].clientY + 'px';
+            document.body.appendChild(burst);
+            setTimeout(() => burst.remove(), 500);
+        }
+
+        function pindahKeStory() {
+            audio.play().catch(() => {});
+            gsap.to("#intro-center", { opacity: 0, scale: 0.8, onComplete: () => {
+                document.getElementById('screen-1').classList.add('hidden');
+                document.getElementById('screen-story').classList.remove('hidden');
+                gsap.to("#screen-story", { opacity: 1, onComplete: () => {
+                    typeWriter("story-text", storySlides[currentSlide], () => {
+                        gsap.to("#btn-next-story", { opacity: 1, pointerEvents: "auto" });
+                    });
+                }});
+            }});
+        }
+
+        function nextStorySlide() {
+            if (isTyping) return;
+            currentSlide++;
+            gsap.to("#btn-next-story", { opacity: 0, pointerEvents: "none" });
+            if (currentSlide < storySlides.length) {
+                gsap.to("#story-text", { opacity: 0, duration: 0.2, onComplete: () => {
+                    gsap.set("#story-text", { opacity: 1 });
+                    typeWriter("story-text", storySlides[currentSlide], () => {
+                        gsap.to("#btn-next-story", { opacity: 1, pointerEvents: "auto" });
+                    });
+                }});
+            } else {
+                gsap.to("#screen-story", { opacity: 0, onComplete: mulaiCountdown });
+            }
+        }
+
+        function mulaiCountdown() {
+            document.getElementById('screen-story').classList.add('hidden');
+            document.getElementById('screen-countdown').classList.remove('hidden');
+            gsap.to("#screen-countdown", { opacity: 1 });
+            let c = 3; const num = document.getElementById('countdown-number');
+            function run() {
+                num.innerText = c;
+                gsap.fromTo(num, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, onComplete: () => {
+                    setTimeout(() => { gsap.to(num, { scale: 1.5, opacity: 0, onComplete: () => {
+                        c--; if (c > 0) run(); else pindahKeLilin();
+                    }}); }, 600);
+                }});
+            } run();
+        }
+
+        function pindahKeLilin() {
+            document.getElementById('screen-countdown').classList.add('hidden');
+            document.getElementById('screen-2').classList.remove('hidden');
+            gsap.to("#screen-2", { opacity: 1 });
+        }
+
+        let klik = 0;
+        function ketukKue(event) {
+            if (klik >= 8) return;
+            klik++;
+            let p = (klik / 8) * 100;
+            document.getElementById('blow-progress').style.width = `${p}%`;
+            document.getElementById('progress-text').innerText = `Daya Tiup: ${Math.floor(p)}%`;
+            gsap.to("#cake-interactive", { scale: 0.9, yoyo: true, repeat: 1, duration: 0.1 });
+            
+            spawnPopEmoji(event);
+
+            if (klik >= 8) {
+                gsap.to("#flame", { scale: 0, opacity: 0 });
+                document.getElementById('progress-text').innerHTML = "<span class='text-pink-300 font-bold'>WISH GRANTED! 🧸🌸</span>";
+                
+                let duration = 1.5 * 1000; let animationEnd = Date.now() + duration;
+                let defaults = { startVelocity: 25, spread: 360, ticks: 50, zIndex: 50 };
+                let interval = setInterval(function() {
+                    let timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) return clearInterval(interval);
+                    let particleCount = 30 * (timeLeft / duration);
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.4 + 0.1, y: Math.random() * 0.3 + 0.3 } }));
+                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.4 + 0.5, y: Math.random() * 0.3 + 0.3 } }));
+                }, 200);
+
+                setTimeout(() => {
+                    gsap.to("#screen-2", { opacity: 0, onComplete: () => {
+                        document.getElementById('screen-2').classList.add('hidden');
+                        document.getElementById('screen-quiz').classList.remove('hidden');
+                        gsap.to("#screen-quiz", { opacity: 1 });
+                    }});
+                }, 2000);
+            }
+        }
+
+        function spawnPopEmoji(e) {
+            const wrapper = document.getElementById('cake-wrapper');
+            const pop = document.createElement('div');
+            pop.className = 'pop-emoji';
+            pop.innerHTML = ["✨(づ｡◕‿‿◕｡)づ✨", "🥰🎈", "🌸✨", "🎉💝", "🧁🤍"][Math.floor(Math.random() * 5)];
+            const rect = wrapper.getBoundingClientRect();
+            pop.style.left = (e.clientX - rect.left - 40) + 'px';
+            pop.style.top = (e.clientY - rect.top - 20) + 'px';
+            wrapper.appendChild(pop);
+            setTimeout(() => pop.remove(), 800);
+        }
+
+       function pilihJawaban(pilihan) {
+            const err = document.getElementById('quiz-error');
+            
+            // Logika diperbaiki: Cuma pilihan 3 yang bikin lanjut ke screen-iseng
+            if (pilihan === 3) {
+                err.classList.add('hidden');
+                gsap.to("#screen-quiz", { opacity: 0, onComplete: () => {
+                    document.getElementById('screen-quiz').classList.add('hidden');
+                    document.getElementById('screen-iseng').classList.remove('hidden');
+                    gsap.to("#screen-iseng", { opacity: 1 });
+                }});
+            } else if (pilihan === 1) {
+                // Pilihan 1
+                err.innerText = "Sok saintis banget deh, tapi salah! 🧪 Coba lagi~";
+                err.classList.remove('hidden');
+                gsap.fromTo(err, { x: -10 }, { x: 10, repeat: 5, yoyo: true, duration: 0.05 });
+            } else if (pilihan === 2) {
+                // Pilihan 2
+                err.innerText = "Hadeuh, jangan nyalahin micin terus! 😂 Pikir lagi!";
+                err.classList.remove('hidden');
+                gsap.fromTo(err, { x: -10 }, { x: 10, repeat: 5, yoyo: true, duration: 0.05 });
+            }
+        }
+
+        function kaburTombol() {
+            const btnNo = document.getElementById('btn-no');
+            const kataKasar = ["Gak bisa! 😜", "Yakin? 🤔", "Mikir duluu", "Eits kabur!", "Gak boleh 😝", "Salah klik!"];
+            btnNo.innerText = kataKasar[Math.floor(Math.random() * kataKasar.length)];
+            gsap.to(btnNo, { x: Math.random() * 200 - 100, y: Math.random() * 100 - 50, duration: 0.2 });
+        }
+
+        function pindahKeRrevealUtama() {
+            gsap.to("#screen-iseng", { opacity: 0, onComplete: () => {
+                document.getElementById('screen-iseng').classList.add('hidden');
+                document.getElementById('screen-3').classList.remove('hidden');
+                gsap.to("#screen-3", { opacity: 1 });
+                gsap.to("#photo-frame", { opacity: 1, scale: 1, rotation: 360, duration: 1, ease: "back.out" });
+                gsap.to(["#music-widget", "#footer-tag"], { opacity: 1, delay: 1 });
+                allowHearts = true;
+                
+                setInterval(spawnAmbientHeart, 800);
+                nextLetterLine();
+            }});
+        }
+
+        function nextLetterLine() {
+            if (isTyping) return;
+            if (currentLetterIdx < letterLinesArray.length) {
+                gsap.to("#btn-next-letter", { opacity: 0, pointerEvents: "none" });
+                gsap.to("#letter-lines", { opacity: 0, duration: 0.2, onComplete: () => {
+                    gsap.set("#letter-lines", { opacity: 1 });
+                    typeWriter("letter-lines", letterLinesArray[currentLetterIdx], () => {
+                        currentLetterIdx++;
+                        document.getElementById('btn-next-letter').innerText = "Selesai ❤️";
+                        gsap.to("#btn-next-letter", { opacity: 1, pointerEvents: "auto" });
+                    });
+                }});
+            } else {
+                confetti({ particleCount: 100, spread: 100, shapes: ['heart'] });
+            }
+        }
+
+        function createHeart(e) { if (!allowHearts || Math.random() > 0.1) return; spawnHeart(e.clientX, e.clientY); }
+        function createHeartTouch(e) { if (!allowHearts || Math.random() > 0.1) return; spawnHeart(e.touches[0].clientX, e.touches[0].clientY); }
+        function spawnHeart(x, y) {
+            const h = document.createElement('div'); h.className = 'heart-particle';
+            h.innerHTML = ["❤️", "💖", "🌸"][Math.floor(Math.random()*3)];
+            h.style.left = x + 'px'; h.style.top = y + 'px';
+            document.body.appendChild(h); setTimeout(() => h.remove(), 2000);
+        }
+
+        function spawnAmbientHeart() {
+            if (!allowHearts) return;
+            const ah = document.createElement('div');
+            ah.className = 'ambient-heart';
+            ah.innerHTML = ["❤️", "💖", "🌸", "💕"][Math.floor(Math.random() * 4)];
+            ah.style.left = Math.random() * 100 + 'vw';
+            let size = Math.random() * 15 + 15;
+            ah.style.fontSize = size + 'px';
+            ah.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.body.appendChild(ah);
+            setTimeout(() => ah.remove(), 6000);
+        }
+
+        function klikKarakter(c, m) {
+            const el = document.getElementById(`${c}-char`);
+            const b = document.getElementById(`talk-${c}`);
+            let originalEmoji = c === 'bunny' ? '🐰' : '🐱';
+            
+            el.childNodes[0].textContent = '😳 ';
+            b.innerText = m; b.style.display = "block";
+            
+            gsap.timeline()
+                .fromTo(b, { scale: 0 }, { scale: 1, ease: "back.out" })
+                .to(el, { y: -30, duration: 0.2, yoyo: true, repeat: 1, ease: "power1.out" }, 0);
+                
+            setTimeout(() => {
+                el.childNodes[0].textContent = originalEmoji;
+                gsap.to(b, { scale: 0, onComplete: () => b.style.display = "none" });
+            }, 2000);
+        }
+
+        function kontrolMusik() {
+            if (audio.paused) { audio.play(); btnMusic.innerText = "Pause"; }
+            else { audio.pause(); btnMusic.innerText = "Play"; }
+        }
+    </script>
+</body>
+</html>
