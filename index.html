@@ -1,220 +1,672 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Special Archive for You 🤍</title>
+    
+    <!-- Framework Style Utility (Tailwind CSS CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- Mesin Animasi Utama (GSAP Core CDN) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <!-- Pustaka Efek Letupan Grafis (Canvas Confetti) -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     
+    <!-- Integrasi Google Fonts Premium -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+    
     <style>
-        body { font-family: 'Fredoka', sans-serif; background-color: #0b0d19; user-select: none; color: white; }
-        .bubble { position: absolute; background: radial-gradient(circle, rgba(244,114,182,0.1) 0%, rgba(0,0,0,0) 70%); border-radius: 50%; pointer-events: none; }
-        .btn-bounce { animation: pulseGlow 2s infinite alternate; }
-        @keyframes pulseGlow { 0% { transform: scale(1); box-shadow: 0 0 20px rgba(244,114,182,0.3); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(99,102,241,0.5); } }
-        .moving-avatar { animation: floatX 3s infinite ease-in-out alternate; }
-        .floating-char { animation: floatY 4s infinite ease-in-out alternate; }
-        @keyframes floatX { 0% { transform: translateY(0) rotate(-5deg); } 100% { transform: translateY(-15px) rotate(5deg); } }
-        @keyframes floatY { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-20px) scale(1.05); } }
-        .flame-anim { box-shadow: 0 0 25px 5px #f97316; animation: flicker 0.15s infinite alternate; }
-        @keyframes flicker { 0% { transform: scale(1) rotate(-1deg); } 100% { transform: scale(1.1) rotate(2deg); } }
-        .speech-bubble { position: absolute; background: white; color: #121424; padding: 6px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 15px rgba(0,0,0,0.3); display: none; z-index: 20; }
-        .heart-particle { position: absolute; pointer-events: none; animation: fall linear forwards; z-index: 40; }
-        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        /* ==========================================================================
+           1. CORE & RESET SYSTEM
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
         
-        /* Ambient floating hearts di akhir */
-        .ambient-heart { position: absolute; bottom: -20px; pointer-events: none; color: rgba(244, 114, 182, 0.4); animation: floatUp linear forwards; z-index: 5; }
-        @keyframes floatUp { to { transform: translateY(-110vh) translateX(50px) rotate(360deg); opacity: 0; } }
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #030512; /* Latar belakang gelap pekat kontras tinggi */
+            color: #ffffff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
-        /* Pop-up efek lucu melayang saat ketuk kue */
-        .pop-emoji { position: absolute; pointer-events: none; font-size: 24px; animation: popFloat 0.8s ease-out forwards; z-index: 30; }
-        @keyframes popFloat { 0% { transform: scale(0.5) translateY(0); opacity: 1; } 100% { transform: scale(1.2) translateY(-60px); opacity: 0; } }
+        /* ==========================================================================
+           2. SISTEM ARSITEKTUR LAYOUT TERPUSAT (ANTI-MENEMPEL KE ATAS / STUCK)
+           ========================================================================== */
+        .stage-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            padding: 24px;
+            text-align: center;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
 
-        /* Ring foto menyala reaktif */
-        .reactive-ring { animation: ringGlow 3s infinite alternate ease-in-out; }
-        @keyframes ringGlow { 0% { box-shadow: 0 0 20px rgba(244,114,182,0.4), inset 0 0 10px rgba(244,114,182,0.2); } 100% { box-shadow: 0 0 45px rgba(139,92,246,0.7), inset 0 0 20px rgba(139,92,246,0.4); } }
+        /* Aktivator scene via integrasi fungsi JavaScript */
+        .stage-layer.active-stage {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
 
-        /* Animasi kursor mesin ketik */
-        .typing-cursor::after { content: '|'; animation: blink 0.8s infinite; color: #f472b6; font-weight: bold; margin-left: 2px; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        /* ==========================================================================
+           3. ANIMASI DEKORATIF & EFEK PARTIKEL INTERAKTIF
+           ========================================================================== */
+        .bubble {
+            position: absolute;
+            background: radial-gradient(circle, rgba(244, 114, 182, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+        }
 
-        /* Riak ketukan layar click burst */
-        .click-burst { position: absolute; border: 2px solid rgba(244, 114, 182, 0.6); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); animation: burstOut 0.5s ease-out forwards; z-index: 99; }
-        @keyframes burstOut { 0% { width: 0; height: 0; opacity: 1; } 100% { width: 50px; height: 50px; opacity: 0; } }
+        .btn-premium-glow {
+            animation: glowBouncyKeyframe 2s infinite alternate ease-in-out;
+            transition: transform 0.2s ease;
+        }
+        .btn-premium-glow:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes glowBouncyKeyframe {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(244, 114, 182, 0.35);
+            }
+            100% {
+                transform: scale(1.04);
+                box-shadow: 0 0 35px rgba(99, 102, 241, 0.55);
+            }
+        }
+
+        .avatar-moving-float {
+            animation: floatMainAvatar 3.5s infinite ease-in-out alternate;
+        }
+        @keyframes floatMainAvatar {
+            0% { transform: translateY(0px) rotate(-4deg); }
+            100% { transform: translateY(-18px) rotate(4deg); }
+        }
+
+        .helper-char-float {
+            animation: floatSideCharacter 4s infinite ease-in-out alternate;
+        }
+        @keyframes floatSideCharacter {
+            0% { transform: translateY(0px) scale(1); }
+            100% { transform: translateY(-14px) scale(1.03); }
+        }
+
+        .candle-flame-flicker {
+            box-shadow: 0 0 25px 6px #f97316;
+            animation: flameFlickerEngine 0.11s infinite alternate ease-in-out;
+        }
+        @keyframes flameFlickerEngine {
+            0% { transform: scale(1) rotate(-1deg); opacity: 0.9; }
+            100% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+        }
+
+        .speech-bubble {
+            position: absolute;
+            background: #ffffff;
+            color: #0f172a;
+            padding: 7px 13px;
+            border-radius: 13px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+            display: none;
+            z-index: 30;
+        }
+
+        .heart-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: heartFallingEffect linear forwards;
+            z-index: 40;
+        }
+        @keyframes heartFallingEffect {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+
+        .ambient-heart-drift {
+            position: absolute;
+            bottom: -30px;
+            pointer-events: none;
+            color: rgba(244, 114, 182, 0.35);
+            animation: ambientDriftUp linear forwards;
+            z-index: 5;
+        }
+        @keyframes ambientDriftUp {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-110vh) translateX(70px) rotate(360deg); opacity: 0; }
+        }
+
+        .pop-emoji-sparkle {
+            position: absolute;
+            pointer-events: none;
+            font-size: 24px;
+            animation: popEmojiFx 0.8s ease-out forwards;
+            z-index: 35;
+        }
+        @keyframes popEmojiFx {
+            0% { transform: scale(0.5) translateY(0); opacity: 1; }
+            100% { transform: scale(1.25) translateY(-70px); opacity: 0; }
+        }
+
+        .reactive-photo-ring {
+            animation: photoRingGlowFx 3.5s infinite alternate ease-in-out;
+        }
+        @keyframes photoRingGlowFx {
+            0% { box-shadow: 0 0 20px rgba(244, 114, 182, 0.4), inset 0 0 12px rgba(244, 114, 182, 0.2); }
+            100% { box-shadow: 0 0 45px rgba(139, 92, 246, 0.75), inset 0 0 20px rgba(139, 92, 246, 0.35); }
+        }
+
+        .typing-cursor::after {
+            content: '|';
+            animation: cursorBlinkFx 0.75s infinite;
+            color: #f472b6;
+            font-weight: bold;
+            margin-left: 2px;
+        }
+        @keyframes cursorBlinkFx {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .click-burst {
+            position: absolute;
+            border: 2px solid rgba(244, 114, 182, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: rippleBurstFx 0.5s ease-out forwards;
+            z-index: 999;
+        }
+        @keyframes rippleBurstFx {
+            0% { width: 0; height: 0; opacity: 1; }
+            100% { width: 60px; height: 60px; opacity: 0; }
+        }
     </style>
 </head>
-<body class="min-h-screen overflow-hidden relative" onmousedown="createClickBurst(event)" onmousemove="createHeart(event)" ontouchstart="createClickBurstTouch(event)" ontouchmove="createHeartTouch(event)">
+<body>
 
-    <div class="absolute inset-0 pointer-events-none overflow-hidden z-0" id="bg-bubbles"></div>
-    <audio id="custom-music" src="musik-kamu.mp3" loop></audio>
+    <!-- Wadah Latar Belakang Gelembung Ambient -->
+    <div id="bg-bubbles" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+    
+    <!-- Element Penampung File Audio Musik -->
+    <audio id="custom-music" src="musik-kamu.mp3" loop preload="auto"></audio>
 
-    <!-- LAYAR 1 -->
-    <section id="screen-1" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10">
-        <div id="intro-center" class="text-center">
-            <div class="moving-avatar text-8xl mb-6">🗂️</div>
-            <h1 class="text-2xl font-bold tracking-wide mb-3 text-pink-300">Sebuah Dokumen Rahasia</h1>
-            <p class="text-xs text-slate-400 mb-8 max-w-xs mx-auto font-['Space_Grotesk']">Seseorang telah menyiapkan halaman ini khusus untuk menyambut hari spesialmu.</p>
-            <button onclick="pindahKeStory()" class="btn-bounce bg-gradient-to-r from-pink-400 to-indigo-500 text-white font-bold px-12 py-5 text-xl rounded-full transition active:scale-95">
-                Buka Dokumen 🔓
-            </button>
-        </div>
-    </section>
+    <!-- CONTAINER UTAMA STRUKTUR INTERFACES -->
+    <main id="app-container" class="relative w-full h-full">
 
-    <!-- LAYAR 2: STORY (ADDED: .typing-cursor class placeholder) -->
-    <section id="screen-story" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
-        <div class="text-center max-w-md w-full px-4 flex flex-col items-center justify-center">
-            <div class="h-32 flex items-center justify-center w-full">
-                <p id="story-text" class="text-lg md:text-xl font-medium leading-relaxed text-slate-200 text-center"></p>
+        <!-- LAYAR 1: INTRO UTAMA -->
+        <section id="screen-1" class="stage-layer active-stage">
+            <div class="flex flex-col items-center justify-center">
+                <div class="avatar-moving-float text-8xl mb-6 select-none">🗂️</div>
+                <h1 class="text-3xl font-bold tracking-wide mb-3 text-pink-300 px-4">Sebuah Dokumen Rahasia</h1>
+                <p class="text-xs text-slate-400 mb-8 max-w-xs mx-auto font-['Space_Grotesk'] px-4">Seseorang telah menyiapkan halaman ini khusus untuk menyambut hari spesialmu.</p>
+                <button onclick="bukaDokumenUtama()" class="btn-premium-glow bg-gradient-to-r from-pink-400 to-indigo-500 text-white font-bold px-12 py-5 text-xl rounded-full transition-all">
+                    Buka Dokumen 🔓
+                </button>
             </div>
-            <button id="btn-next-story" onclick="nextStorySlide()" class="mt-12 text-xs tracking-widest text-pink-300 uppercase font-semibold border-b border-pink-300/30 pb-1 hover:text-pink-400 opacity-0 pointer-events-none transition-all duration-300">
-                Lanjut ✨
-            </button>
-        </div>
-    </section>
+        </section>
 
-    <!-- LAYAR 3: COUNTDOWN -->
-    <section id="screen-countdown" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
-        <div class="text-center">
-            <p class="text-xs tracking-widest text-slate-400 uppercase mb-4 font-['Space_Grotesk']">Mempersiapkan Kejutan Utama</p>
-            <h2 id="countdown-number" class="text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-br from-pink-400 to-indigo-400 scale-50 opacity-0">3</h2>
-        </div>
-    </section>
-
-    <!-- LAYAR 4: TIUP LILIN -->
-    <section id="screen-2" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
-        <div class="text-center relative w-full max-w-md">
-            <h2 class="text-3xl font-bold mb-2 text-indigo-300">Make a Wish! 🎂</h2>
-            <p class="text-sm text-slate-400 mb-12">Ketuk kuenya berkali-kali buat tiup lilinnya!</p>
-            
-            <div id="cake-wrapper" class="relative inline-block select-none z-10">
-                <div onclick="ketukKue(event)" id="cake-interactive" class="relative cursor-pointer py-4 inline-block">
-                    <div id="flame" class="flame-anim mx-auto w-6 h-9 bg-gradient-to-t from-orange-500 to-yellow-300 rounded-full blur-[0.5px]"></div>
-                    <div class="w-2 h-10 bg-pink-300 mx-auto rounded-t-sm shadow-md"></div>
-                    <div class="w-44 h-24 bg-gradient-to-b from-purple-400 to-purple-600 rounded-3xl mx-auto shadow-2xl flex items-center justify-center relative border-2 border-purple-300">
-                        <span class="text-5xl">🍓</span>
-                    </div>
+        <!-- LAYAR 2: SLIDESHOW CERITA KINEMATIK (OTOMATIS) -->
+        <section id="screen-story" class="stage-layer">
+            <div class="w-full max-w-lg mx-auto px-6">
+                <div class="min-h-[120px] flex items-center justify-center w-full">
+                    <p id="story-text" class="text-xl md:text-2xl font-medium leading-relaxed text-slate-200 text-center drop-shadow-md"></p>
                 </div>
             </div>
+        </section>
 
-            <div class="w-64 bg-slate-800 h-3 rounded-full mt-8 mx-auto overflow-hidden border border-slate-700">
-                <div id="blow-progress" class="bg-gradient-to-r from-pink-400 to-purple-400 h-full w-0 rounded-full transition-all"></div>
+        <!-- LAYAR 3: HITUNG MUNDUR (COUNTDOWN GRAPHICS) -->
+        <section id="screen-countdown" class="stage-layer">
+            <div class="text-center">
+                <p class="text-xs tracking-widest text-slate-400 uppercase mb-4 font-['Space_Grotesk']">Mempersiapkan Kejutan Utama</p>
+                <h2 id="countdown-number" class="text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-br from-pink-400 to-indigo-400 scale-50 opacity-0">3</h2>
             </div>
-            <p id="progress-text" class="text-xs text-pink-300/80 mt-3">Daya Tiup: 0%</p>
-            <div id="bunny-char" class="absolute left-4 bottom-20 text-5xl floating-char cursor-pointer select-none" onclick="klikKarakter('bunny', 'Kamu kok makin cantik sih? 😳')">🐰<div id="talk-bunny" class="speech-bubble -top-10 left-0">Klik aku! ✨</div></div>
-            <div id="cat-char" class="absolute right-4 top-24 text-5xl floating-char cursor-pointer select-none" onclick="klikKarakter('cat', 'Ada yang lagi salting nih! 🐱')">🐱<div id="talk-cat" class="speech-bubble -top-10 right-0">Hehe hello~</div></div>
-        </div>
-    </section>
+        </section>
 
-    <!-- LAYAR 5: KUIS -->
-    <section id="screen-quiz" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
-        <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl">
-            <span class="text-3xl mb-4 block animate-bounce">🧠✨</span>
-            <h2 class="text-xl font-bold mb-2 text-pink-300">Pertanyaan Sains!</h2>
-            <p class="text-base font-semibold mb-6">"Menurut ilmu sains, kenapa sih kalau aku di dekat kamu rasanya jadi sering lupa ingatan?"</p>
-            <div class="flex flex-col gap-3">
-                <!-- Semua tombol punya class warna yang SAMA: bg-slate-800 hover:bg-slate-700 -->
-                <button onclick="pilihJawaban(1)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena terlalu banyak gangguan elektromagnetik</button>
-                <button onclick="pilihJawaban(2)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena mungkin aku kebanyakan makan micin</button>
-                <button onclick="pilihJawaban(3)" class="w-full bg-slate-800 hover:bg-slate-700 py-3 rounded-xl text-sm transition">Karena otakku otomatis berhenti kerja saat sibuk ngagumin kamu 🥰</button>
-            </div>
-            <p id="quiz-error" class="text-xs text-pink-300 mt-4 hidden font-medium"></p>
-        </div>
-    </section>
+        <!-- LAYAR 4: TIUP LILIN INTERAKTIF (POINTER HOLD ENGINE) -->
+        <section id="screen-2" class="stage-layer">
+            <div class="w-full max-w-md flex flex-col items-center relative">
+                <h2 class="text-3xl font-bold mb-2 text-indigo-300">Make a Wish! 🎂</h2>
+                <p class="text-sm text-slate-400 mb-12">Tekan dan tahan kuenya untuk meniup lilin!</p>
+                
+                <!-- Area Detektor Interaksi Kue Ulang Tahun -->
+                <div id="cake-wrapper" class="relative inline-block select-none z-10 my-2 cursor-pointer">
+                    <div id="cake-interactive" class="relative py-4 inline-block transform transition-transform duration-150">
+                        <div id="flame" class="candle-flame-flicker mx-auto w-6 h-9 bg-gradient-to-t from-orange-500 via-orange-400 to-yellow-200 rounded-full blur-[0.5px]"></div>
+                        <div class="w-2 h-10 bg-pink-300 mx-auto rounded-t-sm shadow-md"></div>
+                        <div class="w-44 h-24 bg-gradient-to-b from-purple-400 via-purple-500 to-purple-700 rounded-3xl mx-auto shadow-2xl flex items-center justify-center relative border-2 border-purple-300">
+                            <span class="text-5xl select-none">🍓</span>
+                        </div>
+                    </div>
+                </div>
 
-    <!-- LAYAR 5.5: PERTANYAAN ISENG -->
-    <section id="screen-iseng" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0">
-        <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl relative">
-            <span class="text-4xl mb-4 block animate-bounce">🤭</span>
-            <h2 class="text-xl font-bold mb-2 text-pink-300">Satu Pertanyaan Lagi...</h2>
-            <p class="text-sm text-slate-200 mb-8 mt-4 font-medium">"Habis ini kamu luangin waktu ya, kita pergi makan bareng mau gak? 😉"</p>
-            <div class="flex gap-4 justify-center relative min-h-[50px] w-full">
-                <button onclick="pindahKeRrevealUtama()" class="bg-gradient-to-r from-pink-500 to-indigo-500 px-6 py-3 rounded-xl text-sm font-bold transform active:scale-95 z-20">Mau Banget! ❤️</button>
-                <button id="btn-no" onmouseover="kaburTombol()" onclick="kaburTombol()" class="bg-slate-800 px-6 py-3 rounded-xl text-sm absolute right-6 transition-all duration-150 z-20">Gak Mau 😜</button>
+                <!-- Progress Bar Pengukur Durasi Tiupan -->
+                <div class="w-64 bg-slate-800 h-3 rounded-full mt-8 overflow-hidden border border-slate-700">
+                    <div id="blow-progress" class="bg-gradient-to-r from-pink-400 to-purple-400 h-full w-0 rounded-full transition-all duration-75 ease-out"></div>
+                </div>
+                <p id="progress-text" class="text-xs text-pink-300/80 mt-4 font-medium">Tekan & tahan kue untuk meniup...</p>
+                
+                <!-- Karakter Samping Lucu Interaktivitas Tambahan -->
+                <div id="bunny-char" class="absolute left-0 bottom-20 text-5xl helper-char-float cursor-pointer select-none z-20" onclick="klikKarakterKomedi('bunny', 'Meniupnya pelan-pelan penuh perasaan ya! 😳')">🐰<div id="talk-bunny" class="speech-bubble -top-10 left-0">Klik aku! ✨</div></div>
+                <div id="cat-char" class="absolute right-0 top-24 text-5xl helper-char-float cursor-pointer select-none z-20" onclick="klikKarakterKomedi('cat', 'Jangan dilepas sebelum bar penuh ya! 🐱')">🐱<div id="talk-cat" class="speech-bubble -top-10 right-0">Meow~ hello</div></div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- LAYAR 6: REVEAL SURAT UTAMA -->
-    <section id="screen-3" class="absolute inset-0 flex flex-col items-center justify-center p-6 z-10 hidden opacity-0 overflow-y-auto">
-        <div class="w-full max-w-lg text-center flex flex-col items-center py-12 relative">
-            <div id="photo-frame" class="reactive-ring w-48 h-48 rounded-full border-4 border-pink-400 p-1 bg-white shadow-2xl overflow-hidden mb-8 opacity-0 scale-50">
-                <!-- GANTI FOTO KAMU DI SINI -->
-                <img src="sanny.jpeg" class="w-full h-full object-cover rounded-full" alt="Her">
+        <!-- LAYAR 5: KUIS SERU RECEH (SINKRONISASI EVALUASI) -->
+        <section id="screen-quiz" class="stage-layer">
+            <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl flex flex-col items-center">
+                <span class="text-4xl mb-4 block animate-bounce select-none">🤔🌟</span>
+                <h2 class="text-xl font-bold mb-2 text-pink-300">Asah Otak Konyol!</h2>
+                <p class="text-base font-semibold mb-6 text-slate-200">"Hewan, hewan apa yang paling hening dan gak pernah berisik?"</p>
+                <div class="flex flex-col gap-3 w-full">
+                    <button onclick="pilihJawabanKuis(1)" class="w-full bg-slate-800 hover:bg-slate-700 py-3.5 rounded-xl text-sm font-medium transition-colors duration-200">Semut</button>
+                    <button onclick="pilihJawabanKuis(2)" class="w-full bg-slate-800 hover:bg-slate-700 py-3.5 rounded-xl text-sm font-medium transition-colors duration-200">Ikan lumba-lumba</button>
+                    <button onclick="pilihJawabanKuis(3)" class="w-full bg-slate-800 hover:bg-slate-700 py-3.5 rounded-xl text-sm font-medium transition-colors duration-200">Semut-tiara dalam kerang 🦪</button>
+                </div>
+                <p id="quiz-error" class="text-xs text-pink-400 mt-4 hidden font-medium"></p>
             </div>
-            <div id="text-box" class="mb-6 min-h-[160px] flex flex-col items-center justify-center w-full px-2">
-                <h3 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 mb-6">Happy Birthday! 🎉</h3>
-                <!-- OPTIMIZED: Ditambahkan class text leading-loose agar jarak baris paragraf panjang sangat nyaman dibaca -->
-                <p id="letter-lines" class="text-sm md:text-base text-slate-200 leading-loose max-w-md mx-auto px-4 font-light text-center flex items-center justify-center"></p>
-            </div>
-            <button id="btn-next-letter" onclick="nextLetterLine()" class="mb-10 bg-white/10 border border-white/20 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider text-pink-300 opacity-0 pointer-events-none transition-all"></button>
-            <div id="music-widget" class="flex items-center gap-4 bg-white/5 border border-white/10 px-6 py-3 rounded-full backdrop-blur-md mb-4 opacity-0">
-                <span class="text-xs tracking-wider text-pink-300 animate-pulse">Playing Playlist... 🎧</span>
-                <button onclick="kontrolMusik()" id="btn-music" class="bg-pink-500 px-4 py-1.5 rounded-full text-xs font-bold active:scale-95">Pause</button>
-            </div>
-            <p id="footer-tag" class="text-[10px] text-slate-500 italic font-['Space_Grotesk'] opacity-0">Dibuat dengan segenap rasa sayang ✨</p>
-        </div>
-    </section>
+        </section>
 
+        <!-- LAYAR 5.5: PERTANYAAN ISENG UNDANGAN (FLEEING ENGINE MECHANISM) -->
+        <section id="screen-iseng" class="stage-layer">
+            <div class="bg-white/5 border border-white/10 p-8 rounded-3xl max-w-sm w-full text-center backdrop-blur-md shadow-2xl relative flex flex-col items-center">
+                <span class="text-4xl mb-4 block animate-bounce select-none">🤭</span>
+                <h2 class="text-xl font-bold mb-2 text-pink-300">Satu Pertanyaan Lagi...</h2>
+                <p class="text-sm text-slate-200 mb-8 mt-4 font-medium">"Habis ini kamu luangin waktu ya, kita pergi makan bareng mau gak? 😉"</p>
+                <div id="btn-container-iseng" class="flex gap-4 justify-center relative min-h-[50px] w-full mt-2">
+                    <button onclick="pilihMauMakan()" class="bg-gradient-to-r from-pink-500 to-indigo-500 px-6 py-3 rounded-xl text-sm font-bold transform active:scale-95 z-20 shadow-lg">Mau Banget! ❤️</button>
+                    <button id="btn-no" class="bg-slate-800 px-6 py-3 rounded-xl text-sm absolute right-4 z-20 shadow transition-all duration-100 ease-out select-none">Gak Mau 😜</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAYAR 6: PUNCAK SURAT & GSAP IMAGE FRAME REVEAL -->
+        <section id="screen-3" class="stage-layer overflow-y-auto">
+            <div class="w-full h-full max-w-lg text-center flex flex-col items-center py-12 relative z-10">
+                
+                <!-- Frame Bundar Foto Utama (GSAP Timeline Control) -->
+                <div id="photo-frame" class="reactive-photo-ring w-48 h-48 rounded-full border-4 border-pink-400 p-1 bg-white shadow-2xl overflow-hidden mb-8 opacity-0 scale-50">
+                    <img src="lucu.jpg" class="w-full h-full object-cover rounded-full select-none" alt="Her Portrait Foto">
+                </div>
+                
+                <!-- Blok Kalimat Surat Tipe Mesin Ketik -->
+                <div id="text-box" class="mb-6 min-h-[160px] flex flex-col items-center justify-center w-full px-2">
+                    <h3 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-indigo-300 mb-6">Happy Birthday! 🎉</h3>
+                    <p id="letter-lines" class="text-sm md:text-base text-slate-200 leading-loose max-w-md mx-auto px-4 font-light text-center flex items-center justify-center bg-slate-900/40 py-4 rounded-2xl border border-white/5 backdrop-blur-sm"></p>
+                </div>
+                
+                <button id="btn-final-confetti" onclick="ledakanConfettiUlang()" class="mb-10 bg-white/10 border border-white/20 px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider text-pink-300 opacity-0 pointer-events-none transition-all hover:bg-white/20 active:scale-95">Selesai ❤️</button>
+                
+                <!-- Konsol Widget Kontrol Audio Player -->
+                <div id="music-widget" class="flex items-center gap-4 bg-white/5 border border-white/10 px-6 py-3 rounded-full backdrop-blur-md mb-4 opacity-0 scale-90">
+                    <span class="text-xs tracking-wider text-pink-300 animate-pulse font-['Space_Grotesk']">PLAYING TRACK SYSTEM... 🎧</span>
+                    <button onclick="saklarMusik()" id="btn-music" class="bg-pink-500 hover:bg-pink-400 px-4 py-1.5 rounded-full text-xs font-bold active:scale-95 shadow-lg shadow-pink-500/30 transition-colors">Pause</button>
+                </div>
+                
+                <p id="footer-tag" class="text-[10px] text-slate-500 italic font-['Space_Grotesk'] opacity-0">Dibuat dengan segenap rasa Hormat ✨</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==========================================================================
+         KODE PROGRAM JAVASCRIPT MASTER UTUH (SINKRON 100%)
+         ========================================================================== -->
     <script>
-        const audio = document.getElementById('custom-music');
-        const btnMusic = document.getElementById('btn-music');
-        
+        // DATA SLIDESHOW CINEMATIC STORY (OTOMATIS)
         const storySlides = [
             "Hai kamu... iya kamu, yang hari ini lagi ulang tahun. 🤍",
             "Gua mau ngajak kamu liat ke belakang sebentar......",
             "Makasih ya, udah bertahan melewati banyak hari melelahkan di dunia perkuliahan belakangan ini.",
             "Makasih udah selalu jadi tempat cerita paling seru dan manusia paling lucu yang gua kenal.",
             "Gua bersyukur banget bisa kenal dan ada di dekat kamu sampai detik ini, apalagi di hari spesialmu. 🧸🌸",
-            "Dan hari ini, di tanggal spesial ini... ada ritual kecil yang wajib kita lakuin bersama... "
+            "Dan hari ini, di tanggal spesial ini... ada ritual kecil yang mungkin bisa kita lakuin bersama... "
         ];
 
-        const letterLinesArray = [
-            "Selamat bertambah usia ya, sayangku! 🧸🌸 Gua bersyukur banget semesta udah menghadirkan manusia se-lucu kamu di hidup gua. Semoga di umur baru ini, semua urusan kuliah kamu dilancarkan, tugas-tugas dapet nilai A, dan gak pusing revisi lagi. Gua doain kamu selalu sehat, dijaga senyumnya, dan tetep jadi alasan gua buat semangat setiap hari. Karena bagi gua, indah hanyalah kata, kamu wujudnya. Sekali lagi, Happy Birthday! I love you more than you know. 🤍✨"
-        ];
+        // DATA TEKS SURAT UTAMA PUNCAK REVEAL
+        const letterContent = "Selamat bertambah usia ya, My.....! 🧸🌸 Gua bersyukur banget semesta udah menghadirkan manusia se-lucu kamu di hidup gua. Semoga di umur baru ini, semua urusan kuliah kamu dilancarkan, tugas-tugas dapet nilai A, dan gak pusing revisi lagi. Gua doain kamu selalu sehat, dijaga senyumnya, dan tetep jadi alasan gua buat semangat setiap hari. Karena bagi gua, indah hanyalah kata, kamu wujudnya. Sekali lagi, Happy Birthday! I love you more than you know. 🤍✨";
 
-        let currentSlide = 0;
-        let currentLetterIdx = 0;
-        let allowHearts = false;
-        let isTyping = false;
+        // CONFIG CACHING UTAMA UNTUK STABILITAS INTERAKSI DOM
+        const audioSistem = document.getElementById('custom-music');
+        const tombolMusik = document.getElementById('btn-music');
+        const bungkusKue = document.getElementById('cake-wrapper');
+        const elemenKue = document.getElementById('cake-interactive');
+        const apiLilin = document.getElementById('flame');
+        const barProgres = document.getElementById('blow-progress');
+        const teksProgres = document.getElementById('progress-text');
+        const tombolTidakMau = document.getElementById('btn-no');
 
+        // VARIABEL STATE MANAGEMENT GLOBAL
+        let currentStoryIndex = 0;
+        let isTypingEngineActive = false;
+        let allowInteractiveHearts = false;
+        let holdTimerBlow = null;
+        let blowProgressCounter = 0;
+        let kuePadam = false;
+
+        // PEMBACAAN EVENT AWAL DOM PARSING RAMPUNG
         window.addEventListener('DOMContentLoaded', () => {
-            const bg = document.getElementById('bg-bubbles');
-            for (let i = 0; i < 15; i++) {
-                let b = document.createElement('div'); b.classList.add('bubble');
-                let s = Math.random() * 140 + 60; b.style.width = b.style.height = `${s}px`;
-                b.style.left = `${Math.random() * 100}%`; b.style.top = `${Math.random() * 100}%`;
-                bg.appendChild(b);
-                gsap.to(b, { x: "random(-40, 40)", y: "random(-80, 80)", duration: "random(4, 7)", repeat: -1, yoyo: true, ease: "sine.inOut" });
+            const containerBubbles = document.getElementById('bg-bubbles');
+            
+            // Pembuatan Otomatis Elemen Gelembung Latar Bergerak Sinusoidal
+            for (let i = 0; i < 20; i++) {
+                let nodeBubble = document.createElement('div');
+                nodeBubble.classList.add('bubble');
+                let randomSize = Math.random() * 130 + 60;
+                nodeBubble.style.width = `${randomSize}px`;
+                nodeBubble.style.height = `${randomSize}px`;
+                nodeBubble.style.left = `${Math.random() * 100}%`;
+                nodeBubble.style.top = `${Math.random() * 100}%`;
+                containerBubbles.appendChild(nodeBubble);
+                
+                gsap.to(nodeBubble, {
+                    x: "random(-50, 50)",
+                    y: "random(-90, 90)",
+                    duration: "random(5, 9)",
+                    repeat: -1,
+                    yoyo: true,
+                    ease: "sine.inOut"
+                });
             }
+            
+            // Menghubungkan Fungsi Detektor Global Pointer Click Burst & Mouse Trail
+            document.body.addEventListener('pointerdown', efekClickBurstRipple);
+            document.body.addEventListener('pointermove', efekMouseTrailHati);
+            
+            // Menghubungkan Detektor Untuk Tombol "Gak Mau" Yang Lari Menghindar
+            tombolTidakMau.addEventListener('mouseover', kaburkanLokasiTombolNo);
+            tombolTidakMau.addEventListener('pointerdown', kaburkanLokasiTombolNo);
+            
+            // Hubungkan Mekanisme Universal Pointer Hold-To-Blow Pada Kue
+            bungkusKue.addEventListener('pointerdown', startBlowing);
+            bungkusKue.addEventListener('pointerup', stopBlowing);
+            bungkusKue.addEventListener('pointerleave', stopBlowing);
         });
 
-        // ADDED: Integrasi .typing-cursor class agar ada indikator kursor mengetik berkedip di akhir kalimat
-        function typeWriter(elementId, text, callback) {
-            const el = document.getElementById(elementId);
-            el.innerHTML = "";
-            el.classList.add('typing-cursor'); // Nyalain kursor berkedip
-            let charArray = Array.from(text);
-            let i = 0;
-            isTyping = true;
+        // ENGINE: Mekanisme Teks Ketikan Mesin Tik Kursor Berkedip
+        function coreMesinKetikTeks(elementId, teksPanjang, callbackFungsi) {
+            const elDom = document.getElementById(elementId);
+            elDom.innerHTML = "";
+            elDom.classList.add('typing-cursor');
+            
+            let arrayKarakter = Array.from(teksPanjang);
+            let indeksSekarang = 0;
+            isTypingEngineActive = true;
 
-            function ngetik() {
-                if (i < charArray.length) {
-                    el.innerHTML += charArray[i];
-                    i++;
-                    setTimeout(ngetik, 35);
+            function jalankanLoopKetik() {
+                if (indeksSekarang < arrayKarakter.length) {
+                    elDom.innerHTML += arrayKarakter[indeksSekarang];
+                    indeksSekarang++;
+                    setTimeout(jalankanLoopKetik, 38);
                 } else {
-                    isTyping = false;
-                    el.classList.remove('typing-cursor'); // Matikan kursor pas beres ngetik
-                    if (callback) callback();
+                    isTypingEngineActive = false;
+                    elDom.classList.remove('typing-cursor');
+                    if (callbackFungsi) callbackFungsi();
                 }
             }
-            ngetik();
+            jalankanLoopKetik();
         }
 
-        // ADDED: Fungsi Click Burst effect lingkaran riak gelombang berkilau pas layar diklik
-        function createClickBurst(e) {
+        // ENGINE: Navigasi Transisi Layar Bebas Hambatan Visibilitas Display
+        function transisiAntarLayarStage(idAsal, idTujuan, callbackSelesai) {
+            const domAsal = document.getElementById(idAsal);
+            const domTujuan = document.getElementById(idTujuan);
+            
+            gsap.to(domAsal, {
+                opacity: 0,
+                duration: 0.4,
+                ease: "power2.out",
+                onComplete: () => {
+                    domAsal.classList.remove('active-stage');
+                    domAsal.style.display = 'none'; // Amankan ruang agar tidak menghalangi layer baru
+                    
+                    domTujuan.style.display = 'flex';
+                    domTujuan.classList.add('active-stage');
+                    
+                    gsap.fromTo(domTujuan, 
+                        { opacity: 0 },
+                        {
+                            opacity: 1,
+                            duration: 0.4,
+                            ease: "power2.inOut",
+                            onComplete: () => {
+                                if (callbackSelesai) callbackSelesai();
+                            }
+                        }
+                    );
+                }
+            });
+        }
+
+        // AKSI: Tombol Utama Screen 1 Diklik (Buka Dokumen)
+        function bukaDokumenUtama() {
+            audioSistem.play().catch(() => {
+                console.log("Kebijakan autoplay browser memblokir musik. Widget kontrol di akhir siap digunakan.");
+            });
+            transisiAntarLayarStage('screen-1', 'screen-story', alurProgressStoryOtomatis);
+        }
+
+        // LOGIKA CORE: Alur Pergantian Slide Story Berjalan Otomatis 100%
+        function alurProgressStoryOtomatis() {
+            if (currentStoryIndex < storySlides.length) {
+                gsap.set("#story-text", { opacity: 1 });
+                coreMesinKetikTeks("story-text", storySlides[currentStoryIndex], () => {
+                    // Beri jeda kenyamanan membaca selama 2 detik penuh setelah teks selesai diketik
+                    setTimeout(() => {
+                        currentStoryIndex++;
+                        if (currentStoryIndex < storySlides.length) {
+                            gsap.to("#story-text", {
+                                opacity: 0,
+                                duration: 0.4,
+                                onComplete: alurProgressStoryOtomatis
+                            });
+                        } else {
+                            // Selesai seluruh slide cerita -> Pindah masuk ke Hitung Mundur
+                            transisiAntarLayarStage('screen-story', 'screen-countdown', alurHitungMundurTeatrikal);
+                        }
+                    }, 2000);
+                });
+            }
+        }
+
+        // ENGINE: Hitung Mundur Teatrikal Animasi GSAP Scale Up Burst
+        function alurHitungMundurTeatrikal() {
+            let sisaAngka = 3;
+            const refWadahAngka = document.getElementById('countdown-number');
+            
+            function loopSiklusHitung() {
+                refWadahAngka.innerText = sisaAngka;
+                gsap.fromTo(refWadahAngka, 
+                    { scale: 0.3, opacity: 0 }, 
+                    { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.5)", onComplete: () => {
+                        setTimeout(() => {
+                            gsap.to(refWadahAngka, {
+                                scale: 1.6,
+                                opacity: 0,
+                                duration: 0.4,
+                                ease: "power2.in",
+                                onComplete: () => {
+                                    sisaAngka--;
+                                    if (sisaAngka > 0) {
+                                        loopSiklusHitung();
+                                    } else {
+                                        // Hitung mundur selesai -> Masuk Layar Tiup Lilin Kue
+                                        transisiAntarLayarStage('screen-countdown', 'screen-2', null);
+                                    }
+                                }
+                            });
+                        }, 550);
+                    }}
+                );
+            }
+            loopSiklusHitung();
+        }
+
+        // --- CAKE ENGINE MECHANISM: POINTER HOLD TO BLOW SYSTEM ---
+        function startBlowing(e) {
+            if (kuePadam) return;
+            if (e.pointerType === 'touch') e.preventDefault();
+            
+            // Feedback efek visual penekanan kue
+            gsap.to(elemenKue, { scale: 0.95, duration: 0.1 });
+            teksProgres.innerText = "Meniup... (Tahan jangan dilepas!)";
+
+            // Akumulasi progres bar pengisi daya tiup (3 detik tahan penuh)
+            holdTimerBlow = setInterval(() => {
+                blowProgressCounter += 1.8;
+                if (blowProgressCounter >= 100) {
+                    blowProgressCounter = 100;
+                    eksekusiPadamLilinKue();
+                }
+                barProgres.style.width = `${blowProgressCounter}%`;
+            }, 50);
+        }
+
+        function stopBlowing() {
+            if (kuePadam) return;
+            clearInterval(holdTimerBlow);
+            
+            // Kembalikan skala kue ke semula
+            gsap.to(elemenKue, { scale: 1, duration: 0.1 });
+
+            // Jika dilepas sebelum penuh -> Reset paksa ke 0% (Efek Napas Habis)
+            if (blowProgressCounter < 100) {
+                blowProgressCounter = 0;
+                barProgres.style.width = `0%`;
+                teksProgres.innerText = "Dilepas... Napas kamu habis! Tekan tahan lagi.";
+                setTimeout(() => {
+                    if (blowProgressCounter === 0 && !kuePadam) {
+                        teksProgres.innerText = "Tekan kue untuk meniup...";
+                    }
+                }, 1200);
+            }
+        }
+
+        function eksekusiPadamLilinKue() {
+            kuePadam = true;
+            clearInterval(holdTimerBlow);
+            
+            teksProgres.innerHTML = "<span class='text-pink-300 font-bold tracking-wider animate-pulse block'>WISH GRANTED! 🧸🌸</span>";
+            barProgres.classList.remove('bg-gradient-to-r', 'from-pink-400', 'to-purple-400');
+            barProgres.classList.add('bg-pink-300');
+
+            // Padamkan kobaran api lilin
+            gsap.to(apiLilin, { scale: 0, opacity: 0, duration: 0.4, ease: "power2.out" });
+            
+            // Pemicu ledakan konfeti utama perayaan lilin padam
+            ledakanConfettiAkbar();
+
+            // Pindah halaman ke kuis setelah jeda 2.5 detik
+            setTimeout(() => {
+                transisiAntarLayarStage('screen-2', 'screen-quiz', null);
+            }, 2500);
+        }
+
+        // --- VALIDASI JAWABAN KUIS & LOGIKA TOMBOL LARI (FLEEING ENGINE) ---
+        function pilihJawabanKuis(pilihanUser) {
+            const domErrorKuis = document.getElementById('quiz-error');
+            if (pilihanUser === 3) {
+                domErrorKuis.classList.add('hidden');
+                // Semburan confetti mini indikasi kuis beres valid
+                confetti({ particleCount: 35, spread: 50, origin: { y: 0.75 } });
+                
+                transisiAntarLayarStage('screen-quiz', 'screen-iseng', null);
+            } else {
+                domErrorKuis.innerText = (pilihanUser === 1) ? "Salah! Semut kalau ngumpul malah suka ghibah garing 🐜" : "Ngaco! Lumba-lumba kalau manggil temennya berisik pakai ultrasonik 🐬";
+                domErrorKuis.classList.remove('hidden');
+                gsap.fromTo(domErrorKuis, { x: -10 }, { x: 10, repeat: 5, yoyo: true, duration: 0.05 });
+            }
+        }
+
+        // VECTOR PELARIAN ENGINE: Menggeser tombol No secara radikal acak
+        function kaburkanLokasiTombolNo() {
+            const teksAmanIseng = ["Gak bisa! 😜", "Yakin? 🤔", "Mikir duluu", "Eits kabur!", "Gak boleh 😝", "Salah klik!"];
+            tombolTidakMau.innerText = teksAmanIseng[Math.floor(Math.random() * teksAmanIseng.length)];
+            
+            let deltaArahX = Math.random() * 220 - 110;
+            let deltaArahY = Math.random() * 120 - 60;
+            
+            gsap.to(tombolTidakMau, {
+                x: deltaArahX,
+                y: deltaArahY,
+                duration: 0.18,
+                ease: "power1.out"
+            });
+        }
+
+        // --- PUNCAK TIMELINE TIMING DISPLAY SURAT (ZERO SYNTAX CONFLICT) ---
+        function prosesKetikDanRevealSurat() {
+            let timelineRevealAkhir = gsap.timeline({ delay: 0.1 });
+            
+            timelineRevealAkhir.to("#photo-frame", { 
+                opacity: 1, 
+                scale: 1, 
+                rotation: 360, 
+                duration: 1.3, 
+                ease: "back.out(1.6)" 
+            })
+            .to("#letter-lines", { opacity: 1, duration: 0.05 }, "-=0.2")
+            .call(() => {
+                coreMesinKetikTeks("letter-lines", letterContent, () => {
+                    gsap.to("#btn-final-confetti", { 
+                        opacity: 1, 
+                        pointerEvents: "auto", 
+                        y: 0, 
+                        duration: 0.5, 
+                        ease: "back.out(1.3)" 
+                    });
+                });
+            }, null, "-=0.1")
+            .to(["#music-widget", "#footer-tag"], { 
+                opacity: 1, 
+                scale: 1, 
+                y: 0, 
+                duration: 1, 
+                stagger: 0.3, 
+                ease: "power2.out" 
+            }, "+=0.3");
+        }
+
+        function pilihMauMakan() {
+            transisiAntarLayarStage('screen-iseng', 'screen-3', () => {
+                allowInteractiveHearts = true;
+                setInterval(pemicuAutomatedAmbientHeart, 850);
+                document.body.addEventListener('pointerdown', spawnPopEmoji);
+                prosesKetikDanRevealSurat();
+            });
+        }
+
+        // --- GRUP LOGIKA UTALITAS AMBIENT PARTIKEL EFEK ---
+
+        // CLICK BURST: Efek Lingkaran Riak Menyebar Pas Layar Diklik
+        function efekClickBurstRipple(e) {
             const burst = document.createElement('div');
             burst.className = 'click-burst';
             burst.style.left = e.clientX + 'px';
@@ -222,217 +674,99 @@
             document.body.appendChild(burst);
             setTimeout(() => burst.remove(), 500);
         }
-        function createClickBurstTouch(e) {
-            const burst = document.createElement('div');
-            burst.className = 'click-burst';
-            burst.style.left = e.touches[0].clientX + 'px';
-            burst.style.top = e.touches[0].clientY + 'px';
-            document.body.appendChild(burst);
-            setTimeout(() => burst.remove(), 500);
+
+        // MOUSE TRAIL: Partikel Hati Mini Mengalir Mengikuti Kursor
+        function efekMouseTrailHati(e) {
+            if (!allowInteractiveHearts || Math.random() > 0.15) return;
+            spawnJejakHati(e.clientX, e.clientY);
+        }
+        function spawnJejakHati(x, y) {
+            const h = document.createElement('div');
+            h.className = 'heart-particle';
+            h.innerHTML = ["❤️", "💖", "🌸"][Math.floor(Math.random() * 3)];
+            h.style.left = x + 'px';
+            h.style.top = y + 'px';
+            h.style.fontSize = `${Math.random() * 14 + 12}px`;
+            h.style.animationDuration = (Math.random() * 1 + 1) + 's';
+            document.body.appendChild(h);
+            setTimeout(() => h.remove(), 1900);
         }
 
-        function pindahKeStory() {
-            audio.play().catch(() => {});
-            gsap.to("#intro-center", { opacity: 0, scale: 0.8, onComplete: () => {
-                document.getElementById('screen-1').classList.add('hidden');
-                document.getElementById('screen-story').classList.remove('hidden');
-                gsap.to("#screen-story", { opacity: 1, onComplete: () => {
-                    typeWriter("story-text", storySlides[currentSlide], () => {
-                        gsap.to("#btn-next-story", { opacity: 1, pointerEvents: "auto" });
-                    });
-                }});
-            }});
-        }
-
-        function nextStorySlide() {
-            if (isTyping) return;
-            currentSlide++;
-            gsap.to("#btn-next-story", { opacity: 0, pointerEvents: "none" });
-            if (currentSlide < storySlides.length) {
-                gsap.to("#story-text", { opacity: 0, duration: 0.2, onComplete: () => {
-                    gsap.set("#story-text", { opacity: 1 });
-                    typeWriter("story-text", storySlides[currentSlide], () => {
-                        gsap.to("#btn-next-story", { opacity: 1, pointerEvents: "auto" });
-                    });
-                }});
-            } else {
-                gsap.to("#screen-story", { opacity: 0, onComplete: mulaiCountdown });
-            }
-        }
-
-        function mulaiCountdown() {
-            document.getElementById('screen-story').classList.add('hidden');
-            document.getElementById('screen-countdown').classList.remove('hidden');
-            gsap.to("#screen-countdown", { opacity: 1 });
-            let c = 3; const num = document.getElementById('countdown-number');
-            function run() {
-                num.innerText = c;
-                gsap.fromTo(num, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, onComplete: () => {
-                    setTimeout(() => { gsap.to(num, { scale: 1.5, opacity: 0, onComplete: () => {
-                        c--; if (c > 0) run(); else pindahKeLilin();
-                    }}); }, 600);
-                }});
-            } run();
-        }
-
-        function pindahKeLilin() {
-            document.getElementById('screen-countdown').classList.add('hidden');
-            document.getElementById('screen-2').classList.remove('hidden');
-            gsap.to("#screen-2", { opacity: 1 });
-        }
-
-        let klik = 0;
-        function ketukKue(event) {
-            if (klik >= 8) return;
-            klik++;
-            let p = (klik / 8) * 100;
-            document.getElementById('blow-progress').style.width = `${p}%`;
-            document.getElementById('progress-text').innerText = `Daya Tiup: ${Math.floor(p)}%`;
-            gsap.to("#cake-interactive", { scale: 0.9, yoyo: true, repeat: 1, duration: 0.1 });
+        // AUTOMATED RAIN: Hujan Hati Otomatis Melayang dari Bawah Layar
+        function pemicuAutomatedAmbientHeart() {
+            if (!allowInteractiveHearts) return;
+            const ah = document.createElement('div');
+            ah.className = 'ambient-heart-drift';
+            ah.innerHTML = ["❤️", "💖", "🌸", "💕"][Math.floor(Math.random() * 4)];
+            ah.style.left = (Math.random() * 100) + 'vw';
             
-            spawnPopEmoji(event);
-
-            if (klik >= 8) {
-                gsap.to("#flame", { scale: 0, opacity: 0 });
-                document.getElementById('progress-text').innerHTML = "<span class='text-pink-300 font-bold'>WISH GRANTED! 🧸🌸</span>";
-                
-                let duration = 1.5 * 1000; let animationEnd = Date.now() + duration;
-                let defaults = { startVelocity: 25, spread: 360, ticks: 50, zIndex: 50 };
-                let interval = setInterval(function() {
-                    let timeLeft = animationEnd - Date.now();
-                    if (timeLeft <= 0) return clearInterval(interval);
-                    let particleCount = 30 * (timeLeft / duration);
-                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.4 + 0.1, y: Math.random() * 0.3 + 0.3 } }));
-                    confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random() * 0.4 + 0.5, y: Math.random() * 0.3 + 0.3 } }));
-                }, 200);
-
-                setTimeout(() => {
-                    gsap.to("#screen-2", { opacity: 0, onComplete: () => {
-                        document.getElementById('screen-2').classList.add('hidden');
-                        document.getElementById('screen-quiz').classList.remove('hidden');
-                        gsap.to("#screen-quiz", { opacity: 1 });
-                    }});
-                }, 2000);
-            }
+            let randomFontSize = Math.random() * 15 + 15;
+            ah.style.fontSize = randomFontSize + 'px';
+            ah.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.body.appendChild(ah);
+            setTimeout(() => ah.remove(), 5900);
         }
 
+        // POP EMOJI: Letupan Pas Kue Dihold / Klik Bebas Layar Akhir
         function spawnPopEmoji(e) {
-            const wrapper = document.getElementById('cake-wrapper');
+            const containerNode = kuePadam ? document.body : bungkusKue;
+            if (e.type === 'mousedown' && kuePadam && Math.random() * 100 > 65) return;
+            
             const pop = document.createElement('div');
-            pop.className = 'pop-emoji';
-            pop.innerHTML = ["✨(づ｡◕‿‿◕｡)づ✨", "🥰🎈", "🌸✨", "🎉💝", "🧁🤍"][Math.floor(Math.random() * 5)];
-            const rect = wrapper.getBoundingClientRect();
-            pop.style.left = (e.clientX - rect.left - 40) + 'px';
-            pop.style.top = (e.clientY - rect.top - 20) + 'px';
-            wrapper.appendChild(pop);
+            pop.className = 'pop-emoji-sparkle';
+            pop.innerHTML = ["✨🥰✨", "🎉🎈", "🌸✨", "🎉💝", "🧁🤍"][Math.floor(Math.random() * 5)];
+            
+            const rectBox = containerNode.getBoundingClientRect();
+            let xCoord = kuePadam ? e.clientX : (e.clientX - rectBox.left - 35);
+            let yCoord = kuePadam ? e.clientY : (e.clientY - rectBox.top - 20);
+            
+            pop.style.left = xCoord + 'px';
+            pop.style.top = yCoord + 'px';
+            containerNode.appendChild(pop);
             setTimeout(() => pop.remove(), 800);
         }
 
-       function pilihJawaban(pilihan) {
-            const err = document.getElementById('quiz-error');
+        // INTERAKSI DIALOG: Animasi Balon Kata Bunny & Cat Pas Diklik
+        function klikKarakterKomedi(avatarId, teksDialog) {
+            const domChar = document.getElementById(`${avatarId}-char`);
+            const domBubble = document.getElementById(`talk-${avatarId}`);
+            let originalEmojiShape = avatarId === 'bunny' ? '🐰' : '🐱';
             
-            // Logika diperbaiki: Cuma pilihan 3 yang bikin lanjut ke screen-iseng
-            if (pilihan === 3) {
-                err.classList.add('hidden');
-                gsap.to("#screen-quiz", { opacity: 0, onComplete: () => {
-                    document.getElementById('screen-quiz').classList.add('hidden');
-                    document.getElementById('screen-iseng').classList.remove('hidden');
-                    gsap.to("#screen-iseng", { opacity: 1 });
-                }});
-            } else if (pilihan === 1) {
-                // Pilihan 1
-                err.innerText = "Sok saintis banget deh, tapi salah! 🧪 Coba lagi~";
-                err.classList.remove('hidden');
-                gsap.fromTo(err, { x: -10 }, { x: 10, repeat: 5, yoyo: true, duration: 0.05 });
-            } else if (pilihan === 2) {
-                // Pilihan 2
-                err.innerText = "Hadeuh, jangan nyalahin micin terus! 😂 Pikir lagi!";
-                err.classList.remove('hidden');
-                gsap.fromTo(err, { x: -10 }, { x: 10, repeat: 5, yoyo: true, duration: 0.05 });
-            }
-        }
-
-        function kaburTombol() {
-            const btnNo = document.getElementById('btn-no');
-            const kataKasar = ["Gak bisa! 😜", "Yakin? 🤔", "Mikir duluu", "Eits kabur!", "Gak boleh 😝", "Salah klik!"];
-            btnNo.innerText = kataKasar[Math.floor(Math.random() * kataKasar.length)];
-            gsap.to(btnNo, { x: Math.random() * 200 - 100, y: Math.random() * 100 - 50, duration: 0.2 });
-        }
-
-        function pindahKeRrevealUtama() {
-            gsap.to("#screen-iseng", { opacity: 0, onComplete: () => {
-                document.getElementById('screen-iseng').classList.add('hidden');
-                document.getElementById('screen-3').classList.remove('hidden');
-                gsap.to("#screen-3", { opacity: 1 });
-                gsap.to("#photo-frame", { opacity: 1, scale: 1, rotation: 360, duration: 1, ease: "back.out" });
-                gsap.to(["#music-widget", "#footer-tag"], { opacity: 1, delay: 1 });
-                allowHearts = true;
-                
-                setInterval(spawnAmbientHeart, 800);
-                nextLetterLine();
-            }});
-        }
-
-        function nextLetterLine() {
-            if (isTyping) return;
-            if (currentLetterIdx < letterLinesArray.length) {
-                gsap.to("#btn-next-letter", { opacity: 0, pointerEvents: "none" });
-                gsap.to("#letter-lines", { opacity: 0, duration: 0.2, onComplete: () => {
-                    gsap.set("#letter-lines", { opacity: 1 });
-                    typeWriter("letter-lines", letterLinesArray[currentLetterIdx], () => {
-                        currentLetterIdx++;
-                        document.getElementById('btn-next-letter').innerText = "Selesai ❤️";
-                        gsap.to("#btn-next-letter", { opacity: 1, pointerEvents: "auto" });
-                    });
-                }});
-            } else {
-                confetti({ particleCount: 100, spread: 100, shapes: ['heart'] });
-            }
-        }
-
-        function createHeart(e) { if (!allowHearts || Math.random() > 0.1) return; spawnHeart(e.clientX, e.clientY); }
-        function createHeartTouch(e) { if (!allowHearts || Math.random() > 0.1) return; spawnHeart(e.touches[0].clientX, e.touches[0].clientY); }
-        function spawnHeart(x, y) {
-            const h = document.createElement('div'); h.className = 'heart-particle';
-            h.innerHTML = ["❤️", "💖", "🌸"][Math.floor(Math.random()*3)];
-            h.style.left = x + 'px'; h.style.top = y + 'px';
-            document.body.appendChild(h); setTimeout(() => h.remove(), 2000);
-        }
-
-        function spawnAmbientHeart() {
-            if (!allowHearts) return;
-            const ah = document.createElement('div');
-            ah.className = 'ambient-heart';
-            ah.innerHTML = ["❤️", "💖", "🌸", "💕"][Math.floor(Math.random() * 4)];
-            ah.style.left = Math.random() * 100 + 'vw';
-            let size = Math.random() * 15 + 15;
-            ah.style.fontSize = size + 'px';
-            ah.style.animationDuration = (Math.random() * 3 + 4) + 's';
-            document.body.appendChild(ah);
-            setTimeout(() => ah.remove(), 6000);
-        }
-
-        function klikKarakter(c, m) {
-            const el = document.getElementById(`${c}-char`);
-            const b = document.getElementById(`talk-${c}`);
-            let originalEmoji = c === 'bunny' ? '🐰' : '🐱';
-            
-            el.childNodes[0].textContent = '😳 ';
-            b.innerText = m; b.style.display = "block";
+            domChar.childNodes[0].textContent = '😳 '; // Trigger Salting Face Emoji
+            domBubble.innerText = teksDialog;
+            domBubble.style.display = "block";
             
             gsap.timeline()
-                .fromTo(b, { scale: 0 }, { scale: 1, ease: "back.out" })
-                .to(el, { y: -30, duration: 0.2, yoyo: true, repeat: 1, ease: "power1.out" }, 0);
+                .fromTo(domBubble, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.4)" })
+                .to(domChar, { y: -25, duration: 0.2, yoyo: true, repeat: 1, ease: "power1.inOut" }, 0);
                 
             setTimeout(() => {
-                el.childNodes[0].textContent = originalEmoji;
-                gsap.to(b, { scale: 0, onComplete: () => b.style.display = "none" });
+                domChar.childNodes[0].textContent = originalEmojiShape;
+                gsap.to(domBubble, { scale: 0, opacity: 0, duration: 0.25, onComplete: () => domBubble.style.display = "none" });
             }, 2000);
         }
 
-        function kontrolMusik() {
-            if (audio.paused) { audio.play(); btnMusic.innerText = "Pause"; }
-            else { audio.pause(); btnMusic.innerText = "Play"; }
+        // AKBAR CONFETTI MULTI-ANGLE BURST SYSTEM
+        function ledakanConfettiAkbar() {
+            confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
+            confetti({ particleCount: 90, spread: 130, origin: { x: 0.15, y: 0.75 } });
+            confetti({ particleCount: 90, spread: 130, origin: { x: 0.85, y: 0.75 } });
+        }
+        function ledakanConfettiUlang() {
+            confetti({ particleCount: 100, spread: 100, shapes: ['heart'] });
+        }
+
+        // MUSIC PLAYBACK WIDGET ACTION CONTROLLER
+        function saklarMusik() {
+            if (audioSistem.paused) {
+                audioSistem.play();
+                tombolMusik.innerText = "Pause";
+                document.getElementById('music-widget').classList.add('animate-pulse');
+            } else {
+                audioSistem.pause();
+                tombolMusik.innerText = "Play";
+                document.getElementById('music-widget').classList.remove('animate-pulse');
+            }
         }
     </script>
 </body>
